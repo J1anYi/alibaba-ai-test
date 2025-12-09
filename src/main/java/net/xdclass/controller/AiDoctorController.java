@@ -4,15 +4,20 @@ import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
 import com.alibaba.cloud.ai.memory.redis.RedisChatMemoryRepository;
 
 import jakarta.servlet.http.HttpServletResponse;
+
+import java.util.List;
+
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
+import org.springframework.ai.chat.memory.ChatMemory;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
+import org.springframework.ai.chat.messages.Message;
 
 /**
  * 小滴课堂,愿景：让技术不再难学
@@ -60,4 +65,33 @@ public class AiDoctorController {
                 .defaultAdvisors(MessageChatMemoryAdvisor.builder(messageWindowChatMemory).build())
                 .build();
     }
+
+        /**
+         * 聊天接口
+         * @param query 用户输入的问题
+         * @param conversationId 会话ID，用于关联上下文
+         * @param response HTTP响应对象，用于设置字符编码
+         * @return 流式返回的AI助手回复
+         */
+        @GetMapping("/chat")
+        public Flux<String> chat(@RequestParam("query") String query, @RequestParam("conversationId") String conversationId, HttpServletResponse response){
+            response.setCharacterEncoding("utf-8");
+            return chatClient.prompt()
+                    .user(query)
+                    .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, conversationId))
+                    .stream()
+                    .content();
+        }
+
+        /**
+         * 查询历史会话
+         * @param conversationId 会话ID，用于查询指定会话的历史消息
+         * @return 包含历史消息的列表
+         */
+        @GetMapping("/history")
+        public List<Message> history(@RequestParam("conversationId") String conversationId){
+            return messageWindowChatMemory.get(conversationId);
+        }
+
+
 }
