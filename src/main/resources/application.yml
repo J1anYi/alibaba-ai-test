@@ -4,3 +4,10 @@ spring:
   ai:
     dashscope:
       api-key: sk-a3451ca04a30450a97c5da171f6be961
+
+    memory:
+      redis:
+        host: 127.0.0.1
+        port: 6379
+        password: RMjOrsxHo83DOTRBJXOD
+        timeout:  5000
