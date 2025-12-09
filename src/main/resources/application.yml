@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: spring-ai-alibaba
+  ai:
+    dashscope:
+      api-key: sk-a3451ca04a30450a97c5da171f6be961
