@@ -1,9 +1,13 @@
 package net.xdclass.controller;
 
 import com.alibaba.cloud.ai.dashscope.chat.DashScopeChatOptions;
+import com.alibaba.cloud.ai.memory.redis.RedisChatMemoryRepository;
+
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.SimpleLoggerAdvisor;
+import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -35,4 +39,25 @@ public class AiDoctorController {
             - 不承诺治愈效果，不提供具体用药剂量建议
             - 对超出常识的问题，引导用户咨询专业医生
             """;
+    
+        private final ChatClient chatClient;
+
+        private final int MAX_HISTORY_MESSAGES = 10;
+
+        private final MessageWindowChatMemory messageWindowChatMemory;
+
+
+    public AiDoctorController(ChatClient.Builder chatClientBuilder, RedisChatMemoryRepository redisChatMemoryRepository){
+        // 构建消息内存窗口创立起
+        this.messageWindowChatMemory = MessageWindowChatMemory.builder()
+                .chatMemoryRepository(redisChatMemoryRepository)
+                .maxMessages(MAX_HISTORY_MESSAGES)
+                .build();
+
+        // 构建聊天客户端
+        this.chatClient = chatClientBuilder
+                .defaultSystem(SYSTEM_PROMPT)
+                .defaultAdvisors(MessageChatMemoryAdvisor.builder(messageWindowChatMemory).build())
+                .build();
+    }
 }
